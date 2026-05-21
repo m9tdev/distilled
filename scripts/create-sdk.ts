@@ -1143,7 +1143,7 @@ export class ${capitalName}ParseError extends Schema.TaggedErrorClass<${capitalN
       path.join(srcDir, "credentials.ts"),
       `import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as ServiceMap from "effect/ServiceMap";
+import * as Context from "effect/Context";
 import { ConfigError } from "@distilled.cloud/core/errors";
 
 // TODO: set this to the real base URL after reading the vendor spec/docs.
@@ -1154,7 +1154,7 @@ export interface Config {
   readonly apiBaseUrl: string;
 }
 
-export class Credentials extends ServiceMap.Service<Credentials, Config>()(
+export class Credentials extends Context.Service<Credentials, Config>()(
   "${capitalName}Credentials",
 ) {}
 
@@ -1188,6 +1188,7 @@ import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { makeAPI } from "@distilled.cloud/core/client";
 import { parseRetryAfterForStatus } from "@distilled.cloud/core/retry-after";
+import { Retry } from "./retry.ts";
 import { HTTP_STATUS_MAP, Unknown${capitalName}Error, ${capitalName}ParseError } from "./errors.ts";
 
 // Re-export for backwards compatibility
@@ -1246,13 +1247,12 @@ export const API = makeAPI<Credentials>({
   getBaseUrl: (creds: any) => creds.apiBaseUrl,
   // TODO: implement auth headers for the real API. Read the vendor spec/docs
   // and replace this with the correct scheme (Bearer, X-API-Key, OAuth, etc).
-  getAuthHeaders: (_creds: any): Record<string, string> => {
-    throw new Error(
-      "${capitalName} auth headers not yet implemented — update client.ts",
-    );
-  },
+  // The default empty object lets the scaffolded package type-check before
+  // the Claude refinement step (or human follow-up) fills in real auth.
+  getAuthHeaders: (_creds: any): Record<string, string> => ({}),
   matchError,
   ParseError: ${capitalName}ParseError as any,
+  retry: Retry as any,
 });
 `,
     );
@@ -1265,7 +1265,7 @@ export const API = makeAPI<Credentials>({
  */
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as ServiceMap from "effect/ServiceMap";
+import * as Context from "effect/Context";
 export {
   type Options,
   type Factory,
@@ -1275,13 +1275,15 @@ export {
   capped,
   throttlingOptions,
   transientOptions,
+  throttlingFactory,
+  transientFactory,
 } from "@distilled.cloud/core/retry";
 import type { Policy } from "@distilled.cloud/core/retry";
 
 /**
  * Context tag for configuring retry behavior of ${capitalName} API calls.
  */
-export class Retry extends ServiceMap.Service<Retry, Policy>()("${capitalName}Retry") {}
+export class Retry extends Context.Service<Retry, Policy>()("${capitalName}Retry") {}
 
 /**
  * Provides a custom retry policy to all ${capitalName} API calls.

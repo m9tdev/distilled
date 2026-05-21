@@ -731,7 +731,39 @@ function generateInputSchemaSwagger(
 
   // Body parameters
   if (bodyParam?.schema) {
-    const bodySchema = bodyParam.schema;
+    // Resolve a top-level $ref on the body schema (Swagger 2.0 commonly
+    // points the body at a named definition rather than inlining properties).
+    let bodySchema: SchemaObject = (bodyParam.schema as SchemaObject).$ref
+      ? (resolveRef(spec as any, (bodyParam.schema as SchemaObject).$ref!) as SchemaObject)
+      : (bodyParam.schema as SchemaObject);
+
+    // Flatten `allOf` so a body schema like
+    //   { allOf: [{ $ref: ContainerConfig }, { properties: { HostConfig: ... } }] }
+    // exposes the union of its sub-schemas' properties as input fields,
+    // instead of degenerating to an empty body. Mirrors the OAS 3.x path.
+    if (bodySchema.allOf && bodySchema.allOf.length > 0) {
+      const mergedProps: Record<string, SchemaObject> = {
+        ...(bodySchema.properties ?? {}),
+      };
+      const mergedRequired: string[] = [...(bodySchema.required ?? [])];
+      for (const subSchema of bodySchema.allOf) {
+        const resolvedSub: SchemaObject = subSchema.$ref
+          ? (resolveRef(spec as any, subSchema.$ref) as SchemaObject)
+          : subSchema;
+        if (resolvedSub.properties) {
+          Object.assign(mergedProps, resolvedSub.properties);
+        }
+        if (resolvedSub.required) {
+          mergedRequired.push(...resolvedSub.required);
+        }
+      }
+      bodySchema = {
+        ...bodySchema,
+        properties: mergedProps,
+        required: mergedRequired,
+      };
+    }
+
     if (bodySchema.properties) {
       const required = new Set(bodySchema.required || []);
       for (const [key, value] of Object.entries(bodySchema.properties)) {

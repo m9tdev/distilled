@@ -9,6 +9,7 @@
         { "path": "./packages/cloudflare/tsconfig.test.json" },
         { "path": "./packages/coinbase/tsconfig.json" },
         { "path": "./packages/core/tsconfig.json" },
+        { "path": "./packages/docker/tsconfig.json" },
         { "path": "./packages/fly-io/tsconfig.json" },
         { "path": "./packages/gcp/tsconfig.json" },
         { "path": "./packages/kubernetes/tsconfig.json" },

@@ -107,3 +107,8 @@
 	shallow = true
 	ignore = dirty
 	fetchRecurseSubmodules = false
+[submodule "packages/docker/specs/docker"]
+	path = packages/docker/specs/docker
+	url = https://github.com/moby/moby.git
+	branch = 26.0
+	shallow = true
